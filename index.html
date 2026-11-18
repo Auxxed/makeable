@@ -1,0 +1,758 @@
+<title>Makeable</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Staatliches&display=swap">
+<style>
+/* Layout: a tape measure scaled to the catalog runs under the name; pegboard toolbox on the left,
+   project cards on the right; phones show one pane at a time behind a sticky switch. */
+:root{
+  --bg:#e7ebee; --surface:#f7f9fa; --panel:#d9e0e5; --peg:#b3bfc8;
+  --ink:#15202b; --muted:#536270; --line:#bfc9d1;
+  --blue:#1b4db1; --blue-ink:#ffffff;
+  --tape:#f2c00f; --tape-near:#f1dc8a; --tape-ink:#221c00; --tape-dim:#cfd7dd;
+  --ready:#17683f; --ready-bg:#d3ecde; --near:#8a4f00; --near-bg:#f9e6bd;
+  --display:"Staatliches","Barlow Condensed","Arial Narrow",Impact,sans-serif;
+  --body:"Barlow","Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f141a; --surface:#18212b; --panel:#141b23; --peg:#2c3946;
+    --ink:#e6ebf0; --muted:#98a6b3; --line:#2a3643;
+    --blue:#8db2ff; --blue-ink:#0a1830;
+    --tape:#f2c00f; --tape-near:#7d6719; --tape-ink:#221c00; --tape-dim:#232d38;
+    --ready:#74d6a4; --ready-bg:#12301f; --near:#f1bb5d; --near-bg:#38290b;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f141a; --surface:#18212b; --panel:#141b23; --peg:#2c3946;
+  --ink:#e6ebf0; --muted:#98a6b3; --line:#2a3643;
+  --blue:#8db2ff; --blue-ink:#0a1830;
+  --tape:#f2c00f; --tape-near:#7d6719; --tape-ink:#221c00; --tape-dim:#232d38;
+  --ready:#74d6a4; --ready-bg:#12301f; --near:#f1bb5d; --near-bg:#38290b;
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+h1,h2,h3,p,ul,dl,dd{margin:0}
+ul{padding:0;list-style:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.wrap{max-width:1240px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* ---------- masthead ---------- */
+.mast{padding-block:28px 20px;display:grid;gap:18px}
+.mast-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}
+.mast h1{font-family:var(--display);font-weight:400;font-size:clamp(44px,8vw,68px);line-height:.9;letter-spacing:.02em}
+.mast .lede{color:var(--muted);max-width:44ch;font-size:17px}
+.count{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.count b{font-family:var(--body);font-weight:600;font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
+.count span{color:var(--muted)}
+.count strong{color:var(--ink);font-weight:600}
+
+.tape{display:flex;height:34px;border-radius:3px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.tape::before{content:"";flex:0 0 9px;background:var(--ink)}
+.tape i{flex:1 1 0;min-width:0;position:relative;background-color:var(--tape-dim);color:var(--muted);
+  background-image:linear-gradient(currentColor,currentColor);background-repeat:no-repeat;background-position:left top;background-size:1px 32%}
+.tape i.five{background-size:1px 55%}
+.tape i.ten{background-size:1px 100%}
+.tape i.r{background-color:var(--tape);color:var(--tape-ink)}
+.tape i.n{background-color:var(--tape-near);color:var(--tape-ink)}
+.tape i em{position:absolute;right:3px;bottom:2px;font:500 11px/1 var(--mono);font-style:normal;pointer-events:none;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend span::before{content:"";width:12px;height:12px;border-radius:2px;background:var(--tape-dim);border:1px solid var(--line)}
+.legend .k-r::before{background:var(--tape)}
+.legend .k-n::before{background:var(--tape-near)}
+.legend .plain{margin-left:auto}
+.legend .plain::before{display:none}
+
+/* ---------- phone switch ---------- */
+.switch{display:none}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:minmax(270px,340px) minmax(0,1fr);gap:28px;align-items:start;padding-block:8px 56px}
+
+/* ---------- toolbox ---------- */
+#bench{background-color:var(--panel);background-image:radial-gradient(circle,var(--peg) 1.6px,transparent 2.2px);background-size:18px 18px;
+  border-radius:8px;padding:16px;display:grid;gap:16px;
+  position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);max-height:calc(100vh - 32px);overflow-y:auto}
+.bench-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px}
+h2{font-family:var(--display);font-weight:400;font-size:28px;line-height:1;letter-spacing:.03em}
+#bench h2,#bench h3,.bench-note{background:var(--panel);padding:2px 6px;margin-left:-6px;border-radius:3px;justify-self:start}
+#bench h3{font:500 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:inline-block}
+.bench-note{font-size:14px;color:var(--muted);margin-left:0}
+.bench-note button,.linkish{background:none;border:0;padding:0;color:var(--blue);text-decoration:underline;text-underline-offset:2px}
+#tool-search{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.tool-group{display:grid;gap:8px}
+.tools{display:flex;flex-wrap:wrap;gap:6px}
+.tool{padding:6px 11px;border-radius:5px;border:1.5px dashed var(--muted);background:var(--panel);color:var(--muted);font-size:14.5px;font-weight:500;line-height:1.3;text-align:left}
+.tool:hover{color:var(--ink);border-color:var(--ink)}
+.tool[aria-pressed="true"]{border-style:solid;border-color:var(--blue);background:var(--blue);color:var(--blue-ink)}
+
+/* ---------- results ---------- */
+#results{display:grid;gap:22px;min-width:0}
+.next{display:grid;gap:10px}
+.next h2+p{color:var(--muted);font-size:15px}
+.next ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.next li{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:6px;align-content:start}
+.next li b{font-weight:600}
+.next li .n{font:500 13px/1.3 var(--mono);color:var(--near)}
+.next li small{color:var(--muted);font-size:13.5px;line-height:1.4}
+.btn{justify-self:start;padding:6px 12px;border-radius:5px;border:1px solid var(--blue);background:transparent;color:var(--blue);font-weight:600;font-size:14.5px}
+.btn:hover{background:var(--blue);color:var(--blue-ink)}
+.btn.solid{background:var(--blue);color:var(--blue-ink)}
+.btn[disabled]{opacity:.5;cursor:default}
+
+.filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:7px 12px;font-size:14.5px;font-weight:500;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.seg button span{font:500 12px/1 var(--mono);margin-left:5px}
+.filters select{padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);max-width:100%}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;display:grid;gap:8px;min-width:0}
+.card.far{background:transparent}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{font:500 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:5px 8px;border-radius:3px;background:var(--panel);color:var(--muted)}
+.pill.ready{background:var(--ready-bg);color:var(--ready)}
+.pill.near{background:var(--near-bg);color:var(--near)}
+.pill.idea{background:transparent;border:1px solid var(--line)}
+.save{border:0;background:none;padding:2px 4px;font-size:14px;font-weight:600;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+.save[aria-pressed="true"]{color:var(--blue)}
+.card h3{font-size:20px;font-weight:600;line-height:1.2;text-wrap:balance}
+.meta{font:400 13px/1.4 var(--mono);color:var(--muted)}
+.blurb{font-size:15.5px}
+.req{display:flex;flex-wrap:wrap;gap:5px}
+.req li{font-size:13.5px;line-height:1.3;padding:3px 8px;border-radius:4px;border:1.5px solid var(--line);color:var(--ink)}
+.req li.miss{border-style:dashed;border-color:var(--near);color:var(--near)}
+.card details{border-top:1px solid var(--line);padding-top:8px}
+.card summary{cursor:pointer;font-size:14.5px;font-weight:600;color:var(--blue)}
+.more{display:grid;gap:10px;padding-top:10px;font-size:15px}
+.more dt{font:500 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.more dl{display:grid;gap:8px}
+.plan{display:grid;gap:8px}
+.plan-out{white-space:pre-wrap;font-size:15px;line-height:1.55;background:var(--bg);border-radius:5px;padding:12px;max-width:68ch}
+.note{font-size:13.5px;color:var(--muted)}
+.empty{color:var(--muted);padding:24px 0}
+.ideas{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:22px}
+.ideas>p{color:var(--muted);max-width:60ch;font-size:15px}
+
+@media (max-width:859px){
+  .switch{display:grid;grid-template-columns:1fr 1fr;gap:0;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:8px}
+  .switch button{border:1px solid var(--line);background:var(--surface);padding:10px 8px;font-weight:600;color:var(--muted)}
+  .switch button:first-child{border-radius:6px 0 0 6px}
+  .switch button:last-child{border-radius:0 6px 6px 0;border-left:0}
+  .switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .layout{grid-template-columns:minmax(0,1fr)}
+  #bench{position:static;max-height:none;overflow:visible}
+  body[data-view="projects"] #bench{display:none}
+  body[data-view="tools"] #results{display:none}
+  .mast{padding-block:20px 12px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .tool,.btn,.seg button{transition:background-color .12s,color .12s,border-color .12s}
+}
+</style>
+
+<header class="wrap mast">
+  <div class="mast-top">
+    <h1>Makeable</h1>
+    <p class="lede">Mark the tools you own. See every project you can build with them, and the one tool that would open up the most new ones.</p>
+  </div>
+  <div class="count" id="count" aria-live="polite"></div>
+  <div>
+    <div class="tape" id="tape" role="img" aria-label="Catalog coverage"></div>
+  </div>
+  <div class="legend"><span class="k-r">Ready to make</span><span class="k-n">One tool away</span><span>Not yet</span><span class="plain" id="tape-note"></span></div>
+</header>
+
+<div class="wrap">
+  <div class="switch" role="group" aria-label="Show">
+    <button type="button" id="sw-tools" aria-pressed="false">My tools</button>
+    <button type="button" id="sw-projects" aria-pressed="true">Projects</button>
+  </div>
+
+  <div class="layout">
+    <aside id="bench" aria-label="My tools">
+      <div class="bench-head">
+        <h2>My tools</h2>
+        <button type="button" class="linkish" id="clear-all">Clear all</button>
+      </div>
+      <p class="bench-note" id="example-note" hidden>This is an example board with a common starter kit. Tap tools to match what you own, or <button type="button" id="start-empty">start empty</button>.</p>
+      <p class="bench-note" id="undo-note" hidden>Board cleared. <button type="button" id="undo-clear">Undo</button></p>
+      <label class="sr-only" for="tool-search">Find a tool</label>
+      <input id="tool-search" type="search" placeholder="Find a tool" autocomplete="off">
+      <div id="tool-groups" style="display:grid;gap:16px"></div>
+      <p class="bench-note" id="sync-note">Saved in this browser.</p>
+    </aside>
+
+    <main id="results">
+      <section class="next" aria-labelledby="next-h">
+        <h2 id="next-h">Best next tool</h2>
+        <p id="next-sub"></p>
+        <ol id="next-list"></ol>
+      </section>
+
+      <section style="display:grid;gap:14px" aria-labelledby="proj-h">
+        <h2 id="proj-h">Projects</h2>
+        <div class="filters">
+          <div class="seg" role="group" aria-label="Show projects" id="status-seg"></div>
+          <label class="sr-only" for="f-craft">Craft</label>
+          <select id="f-craft"></select>
+          <label class="sr-only" for="f-level">Skill level</label>
+          <select id="f-level">
+            <option value="3">Any skill level</option>
+            <option value="1">Beginner only</option>
+            <option value="2">Up to intermediate</option>
+          </select>
+          <label class="sr-only" for="f-time">Time</label>
+          <select id="f-time">
+            <option value="99">Any length</option>
+            <option value="1">1 hour or less</option>
+            <option value="3">3 hours or less</option>
+            <option value="8">8 hours or less</option>
+          </select>
+        </div>
+        <div class="cards" id="cards"></div>
+      </section>
+
+      <section class="ideas" id="ideas" hidden aria-labelledby="ideas-h">
+        <h2 id="ideas-h">Ideas beyond the catalog</h2>
+        <p>Ask Claude for six more projects that use only the tools on your board. This uses your own Claude usage.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+          <button type="button" class="btn solid" id="ideas-btn">Suggest six more</button>
+          <span class="note" id="ideas-note" aria-live="polite"></span>
+        </div>
+        <div class="cards" id="idea-cards"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= catalog ================= */
+const TOOL_CATS = [
+  ["measure","Measure and mark"],["hand","Hand tools"],["power","Power and shop tools"],["metal","Metalwork"],
+  ["elec","Electronics"],["fab","Digital fabrication"],["sew","Sewing"],["leather","Leatherwork"]
+];
+const TOOLS = [
+  ["tape","Tape measure","measure"],["square","Combination or speed square","measure"],["level","Level","measure"],["calipers","Calipers","measure"],
+  ["hammer","Claw hammer","hand"],["screwdrivers","Screwdriver set","hand"],["handsaw","Hand saw","hand"],["copingsaw","Coping saw","hand"],
+  ["chisels","Wood chisels","hand"],["mallet","Mallet","hand"],["handplane","Hand plane","hand"],["clamps","Clamps","hand"],
+  ["utilityknife","Utility knife","hand"],["pliers","Pliers","hand"],["wrenches","Wrench, socket or hex-key set","hand"],
+  ["sandblock","Sandpaper and block","hand"],["stapler","Staple gun","hand"],["carvingknife","Carving knives","hand"],
+  ["files","Files and rasps","hand"],["benchvise","Bench vise","hand"],["hotglue","Hot glue gun","hand"],
+  ["drill","Cordless drill/driver","power"],["circsaw","Circular saw","power"],["jigsaw","Jigsaw","power"],["mitersaw","Miter saw","power"],
+  ["tablesaw","Table saw","power"],["ros","Random orbit sander","power"],["router","Router","power"],["pockethole","Pocket-hole jig","power"],
+  ["bradnailer","Brad nailer","power"],["bandsaw","Band saw","power"],["drillpress","Drill press","power"],["lathe","Wood lathe","power"],
+  ["planer","Thickness planer","power"],["rotarytool","Rotary tool","power"],["heatgun","Heat gun","power"],
+  ["hacksaw","Hacksaw","metal"],["anglegrinder","Angle grinder","metal"],["welder","Welder (MIG or stick)","metal"],
+  ["tinsnips","Tin snips","metal"],["rivetgun","Pop rivet gun","metal"],["torch","Propane torch","metal"],
+  ["solderiron","Soldering iron","elec"],["multimeter","Multimeter","elec"],["wirestrippers","Wire strippers","elec"],["crimper","Crimping tool","elec"],
+  ["printer3d","3D printer","fab"],["lasercutter","Laser cutter","fab"],["vinylcutter","Vinyl cutter","fab"],["cnc","CNC router","fab"],
+  ["sewingmachine","Sewing machine","sew"],["needles","Hand-sewing needles","sew"],["fabricscissors","Fabric scissors","sew"],
+  ["rotarycutter","Rotary cutter and mat","sew"],["iron","Clothes iron","sew"],
+  ["leatherkit","Stitching chisels and needles","leather"],["leatherpunch","Leather hole punch","leather"],["rivetsetter","Snap and rivet setter","leather"]
+];
+/* A requirement starting with @ is met by any one tool in the group. */
+const GROUPS = {
+  cut:{label:"A saw for straight cuts",any:["handsaw","circsaw","mitersaw","tablesaw","jigsaw"]},
+  rip:{label:"A saw that rips boards to width",any:["circsaw","tablesaw","bandsaw"]},
+  curve:{label:"A saw for curves",any:["jigsaw","copingsaw","bandsaw"]},
+  drill:{label:"A drill",any:["drill","drillpress"]},
+  sand:{label:"A sander or sandpaper",any:["sandblock","ros"]},
+  metalcut:{label:"A metal-cutting saw",any:["hacksaw","anglegrinder"]},
+  sew:{label:"A needle or a sewing machine",any:["needles","sewingmachine"]},
+  fabcut:{label:"A fabric cutter",any:["fabricscissors","rotarycutter"]}
+};
+const CRAFTS = {wood:"Woodworking",metal:"Metalwork",elec:"Electronics",fab:"Digital fabrication",sew:"Sewing",leather:"Leatherwork",home:"Around the house"};
+const LEVELS = ["","Beginner","Intermediate","Advanced"];
+const STARTER = ["tape","square","level","hammer","screwdrivers","handsaw","utilityknife","pliers","sandblock","drill"];
+
+/* name, craft, level, hours, needs, nice to have, materials, note */
+const RAW = [
+["Serving board with a handle","wood",1,2,"@curve @sand","router @drill","One hardwood board, 3/4 in × 8 in × 20 in (maple, walnut or cherry); food-safe mineral oil","Trace a handle, cut the outline, sand through 220 grit and oil. A forgiving first hardwood project."],
+["Edge-grain cutting board","wood",2,5,"tablesaw clamps @sand","planer router","Hardwood strips ripped 1 1/2 in wide, enough for a 12 in × 16 in board; waterproof wood glue; mineral oil","Rip strips, glue them face to face, flatten and oil. The glue-up needs at least four clamps."],
+["End-grain cutting board","wood",3,8,"tablesaw clamps ros","planer router","About 5 board feet of hard maple or walnut; waterproof wood glue; mineral oil and beeswax","Two glue-ups: strips first, then crosscut and turn them so the end grain faces up. Flattening is the hard part."],
+["Floating wall shelf","wood",1,2,"@cut drill level tape @sand","ros","One 1×8 board, 3 ft; hidden shelf brackets or a 2×2 cleat; 3 in screws into studs","Cut to length, sand, finish and mount level on studs."],
+["Pine bookshelf","wood",2,5,"@cut drill tape square @sand","pockethole clamps ros","Three 1×10 pine boards, 8 ft; 1/4 in plywood for the back; 1 1/4 in screws; wood glue","Two sides, four shelves and a back panel that keeps the case square."],
+["2×4 workbench","wood",1,4,"@cut drill tape square","mitersaw clamps level","Ten 2×4 studs, 8 ft; one sheet of 3/4 in plywood; 3 in construction screws","A sturdy 2 ft × 6 ft bench with a lower shelf. Most people's first shop project."],
+["Pair of sawhorses","wood",1,2,"@cut drill tape square","mitersaw","Six 2×4 studs, 8 ft; 3 in screws","I-beam tops on splayed legs. They stack when you're done."],
+["Cedar birdhouse","wood",1,2,"@cut @drill hammer tape","@sand","One cedar fence picket, 1×6, 6 ft; 1 1/4 in galvanized nails; a 1 1/8 in to 1 1/2 in spade bit for the entry hole","Six pieces from a single picket. Leave the inside rough so fledglings can climb out."],
+["Cedar planter box","wood",1,2,"@cut drill tape square","bradnailer @sand","Five cedar fence pickets; 1 1/4 in exterior screws; landscape fabric","A 16 in cube with drainage gaps in the bottom."],
+["Raised garden bed","wood",1,2,"@cut drill tape","level","Three 2×8 cedar or untreated fir boards, 8 ft; one 4×4 post for the corners; 3 in exterior screws","A 4 ft × 8 ft bed. Two boards stay full length and the third is cut in half for the ends."],
+["Mitered picture frame","wood",2,3,"@cut clamps tape @sand","mitersaw router bradnailer","One 1×2 hardwood strip, 6 ft; wood glue; glass or acrylic; backing board; glazier's points","Four 45° miters. A hand saw works with a miter box, and a band clamp makes the glue-up easier."],
+["Kids' step stool","wood",2,3,"@cut drill pockethole @sand tape","router ros","One 1×10 pine board, 6 ft; 1 1/4 in pocket screws; wood glue","Two steps on pocket-screwed sides. Round over every edge."],
+["Adirondack chair","wood",2,8,"@cut @curve drill tape @sand","ros clamps","Six 1×6 cedar boards, 8 ft, and two 1×4s; 1 5/8 in and 2 1/2 in exterior screws","Curved back slats and wide arms. Make cardboard templates for the curved parts first."],
+["Farmhouse coffee table","wood",2,8,"@cut drill pockethole ros clamps tape","planer","Four 2×6 boards for the top, 2×4s for the apron and 4×4 legs; 2 1/2 in pocket screws; stain and polyurethane","A pocket-screwed plank top on a simple apron-and-leg base."],
+["Hand-carved spoon","wood",2,4,"carvingknife","@curve files sandblock","A green branch or billet of birch, cherry or maple, about 2 in × 12 in; food-safe oil","Carve it green while the wood is soft. A straight knife shapes the handle and a hook knife hollows the bowl."],
+["Turned bowl","wood",3,4,"lathe","bandsaw","A bowl blank, 6 in × 3 in (green wood turns easiest); a bowl gouge; friction polish or oil","Turn the outside and a tenon first, flip it into the chuck, then hollow the inside."],
+["Turned pen","wood",2,2,"lathe @drill","clamps","A pen kit with bushings; a 3/4 in square pen blank, 5 in long; CA glue; a pen mandrel","Drill the blank, glue in the brass tubes, turn down to the bushings and press the parts together."],
+["Dovetailed keepsake box","wood",3,8,"handsaw chisels mallet square clamps","handplane copingsaw","Two hardwood boards, 1/2 in × 4 in × 3 ft; 1/4 in plywood for the bottom; wood glue","Hand-cut through dovetails at all four corners. Expect the second corner to look better than the first."],
+["Joiner's mallet","wood",2,4,"@cut chisels clamps @sand","bandsaw handplane","A hardwood block for the head, 3 in × 3 in × 6 in, or laminate one from 3/4 in stock; a 1 in × 1 1/2 in × 14 in handle; wood glue","A tapered handle wedges itself into a tapered mortise. A tool you build to build the next project."],
+["Routed house-number sign","wood",2,3,"router clamps @sand","@cut","One cedar or redwood board, 1×8, 18 in; exterior paint for the numbers; spar urethane","Print the numbers, trace them on and rout freehand with a V-groove bit."],
+["Table saw crosscut sled","wood",2,3,"tablesaw drill square clamps","","Half a sheet of 1/2 in plywood; two hardwood runners sized to your miter slots; wood glue; 3/4 in screws","Square the fence to the blade with the five-cut method."],
+["French cleat tool wall","wood",1,3,"@rip drill level tape","mitersaw","One sheet of 3/4 in plywood; 2 1/2 in screws into studs","Rip 3 in strips with a 45° bevel. Half go on the wall and half on the tool holders."],
+["Entryway shoe rack","wood",1,3,"@cut drill tape @sand","pockethole","Two 1×12 boards, 6 ft; 1×2 slats; 1 1/4 in screws; wood glue","Two sides and three slatted shelves, tilted slightly so shoes stay put."],
+["Wall coat rack","wood",1,1.5,"@cut drill level @sand","router","One 1×4 hardwood board, 3 ft; five coat hooks; 3 in screws into studs","Cut, ease the edges, finish, screw on the hooks and mount it on studs."],
+["Wooden toy car","wood",1,2,"@curve @drill @sand","","A 2×4 offcut, 7 in long; 1/4 in dowel for axles; four 1 1/2 in wooden wheels; mineral oil","Draw a side profile, cut it out, drill the axle holes square and sand until nothing is sharp."],
+["Band saw box","wood",2,4,"bandsaw clamps @sand","ros","A hardwood block, about 3 in × 4 in × 6 in, glued up from 3/4 in stock if needed; wood glue; felt for the drawer","Slice off the back, cut out the drawer, hollow it, then glue everything back together."],
+["Platform bed frame","wood",2,8,"@cut drill tape square @sand","pockethole ros","Queen size: four 2×8s for the frame, a 2×4 centre rail, 4×4 legs and fourteen 1×4 slats; 3 in screws","A low frame with a centre rail and slats, so it needs no box spring."],
+["Chess board","wood",3,8,"tablesaw clamps ros","planer","One maple and one walnut board, 3/4 in × 4 in × 3 ft each; 1/2 in plywood substrate; wood glue","Glue eight alternating strips, crosscut the panel, shift every other strip by one square and glue again."],
+["Whittled comfort bird","wood",1,3,"carvingknife","sandblock","A basswood block, 2 in × 2 in × 4 in; beeswax or oil","A palm-sized bird in soft basswood. The classic first whittling project."],
+["Carpenter's tool tote","wood",1,3,"@cut @drill hammer tape @sand","","One 1×8 pine board, 6 ft; a 1 in dowel, 2 ft long, for the handle; 1 1/2 in nails; wood glue","Two peaked ends, two sides, a bottom and a dowel handle through both ends."],
+["Simple writing desk","wood",2,6,"@cut drill pockethole ros tape square","clamps","One edge-glued pine panel, 24 in × 48 in; 2×2 legs; a 1×4 apron; 1 1/4 in pocket screws","A panel top on a pocket-screwed apron with four straight legs."],
+["Cornhole boards","wood",2,5,"@cut @curve drill tape square @sand","pockethole ros","Two 2 ft × 4 ft panels of 1/2 in plywood; four 2×4s, 8 ft; 3/8 in carriage bolts for the legs; 2 1/2 in screws","Regulation boards are 24 in × 48 in with a 6 in hole centred 9 in from the top."],
+
+["Steel fire pit","metal",2,6,"welder anglegrinder tape square clamps","","11-gauge (1/8 in) steel sheet for four 24 in panels; 1 in angle iron for the legs; high-heat paint","Four tapered panels tacked, squared and seam-welded, on angle-iron legs."],
+["Welding cart","metal",2,8,"welder anglegrinder drill tape square","clamps","20 ft of 1 in square tube, 14 gauge; 16-gauge sheet for the shelves; four casters; chain for the gas bottle","Two shelves for the machine and a rear deck for the bottle. Good practice for square frames."],
+["Steel plant stand","metal",2,4,"welder anglegrinder tape square","clamps","12 ft of 1/2 in square bar or tube; spray primer and enamel","Two square frames joined by four legs. Small enough to finish in an afternoon."],
+["Flat-bar bottle opener","metal",1,2,"@metalcut files @drill benchvise","torch","Mild steel flat bar, 3/16 in × 1 in, 6 in long; cutting oil; paste wax","Drill a hole near one end, then file a small tooth into its edge to catch the cap."],
+["Sheet-metal parts tray","metal",2,3,"tinsnips rivetgun @drill benchvise mallet","files","22-gauge galvanized sheet, 12 in × 18 in; 1/8 in pop rivets","Lay out the flat pattern, snip the corners, fold the sides over the vise jaws and rivet the tabs."],
+["Copper pipe towel rack","metal",2,3,"torch @metalcut tape","files","10 ft of 1/2 in type M copper pipe; elbows, tees and two flanges; lead-free solder and flux","Dry-fit everything, then clean, flux and sweat each joint."],
+["Knife from an old file","metal",3,10,"anglegrinder files benchvise @drill torch","ros","A worn-out high-carbon file; hardwood handle scales; 3/16 in brass pins; epoxy","Oven-temper the file, grind the profile and bevels slowly so the steel stays cool, soften the tang with the torch to drill the pin holes, then fit the handle."],
+["Bent-rod S-hooks","metal",1,1,"benchvise hammer @metalcut","torch files","1/4 in mild steel round rod, 3 ft; paste wax or spray enamel","Cut 6 in lengths and bend each end cold around a pipe held in the vise."],
+["Hammered copper cuff","metal",1,1.5,"hammer tinsnips files","mallet torch","16-gauge copper strip, 1 in × 6 in; fine sandpaper; a pipe or bat to bend it around","Round the corners, texture the face with hammer blows and bend it around a pipe."],
+["Pipe-and-plank shelves","metal",1,3,"wrenches drill level tape @cut","@sand","3/4 in black iron pipe: a floor flange, a 10 in nipple and a cap for each bracket; 2×10 planks; degreaser","No welding. Thread the fittings together, screw the flanges to studs and set the planks on top."],
+
+["Under-cabinet LED lighting","elec",1,2,"wirestrippers screwdrivers","solderiron drill","16 ft of 24 V LED strip; a 24 V power supply sized for the run; an inline dimmer; solderless connectors; cable clips","Stick the strip toward the front edge of the cabinet so it lights the counter, not the backsplash."],
+["Fuzz pedal from a kit","elec",2,4,"solderiron wirestrippers pliers screwdrivers","multimeter drill","A fuzz pedal kit with PCB and enclosure; solder; a 9 V supply","About 30 solder joints. Populate the resistors first, then work up by height."],
+["Bench power supply from an ATX unit","elec",2,4,"solderiron @drill multimeter wirestrippers","crimper","A working ATX power supply; an ATX breakout board; binding posts; heat-shrink tubing; a small enclosure","A breakout board gives you 3.3 V, 5 V and 12 V rails without opening the supply itself."],
+["Soil-moisture plant monitor","elec",2,3,"solderiron wirestrippers","multimeter printer3d","An ESP32 dev board; a capacitive soil-moisture sensor; jumper wire; a USB power supply","Solder three wires, flash the board and calibrate the sensor once in dry soil and once in wet."],
+["Mechanical keyboard build","elec",2,5,"solderiron screwdrivers","multimeter pliers","A keyboard kit (PCB, plate and case); 65 to 100 switches; stabilizers; keycaps; solder","Test every pad with tweezers before you solder. Hot-swap kits skip the iron entirely."],
+["Rewire a table lamp","elec",1,1,"screwdrivers wirestrippers","multimeter","A lamp rewiring kit: socket, 18-gauge cord with plug, and a harp if needed","Keep it unplugged the whole time. Tie an underwriter's knot under the socket so the cord can't pull out."],
+["Retro game console in a printed case","elec",1,3,"printer3d screwdrivers","solderiron","A Raspberry Pi with power supply; a microSD card; about 100 g of PLA; M2.5 screws; a USB controller","Print a case, flash an emulation image to the card and screw it together."],
+["Portable Bluetooth speaker","elec",2,6,"solderiron @drill @curve wirestrippers","multimeter clamps ros","A Bluetooth amplifier board; two 3 in full-range drivers; a 3S battery pack with a protection board; 1/2 in plywood for the box; a power switch","Build a sealed plywood box, cut the driver holes and wire battery, switch, amp and drivers."],
+["Cut-to-length Ethernet cables","elec",1,0.5,"crimper wirestrippers","","Cat 6 bulk cable; RJ45 pass-through connectors; strain-relief boots","T568B order: white-orange, orange, white-green, blue, white-blue, green, white-brown, brown."],
+["LED word clock","elec",3,10,"solderiron lasercutter wirestrippers hotglue","multimeter printer3d","114 addressable LEDs (WS2812B); an ESP32; a real-time clock module; 1/8 in black acrylic for the letter face; a 5 V 4 A supply; diffuser film","A laser-cut letter grid over an LED matrix that spells the time out in words."],
+
+["Cable clips and desk organizers","fab",1,1,"printer3d","","About 50 g of PLA; double-sided tape","Small, quick prints that are useful the same day. Good for dialling in a new printer."],
+["Custom-fit drawer bins","fab",1,3,"printer3d calipers","","About 400 g of PLA or PETG per drawer","Measure the drawer, model a grid of bins to fit and print them a few at a time."],
+["Replacement appliance knob","fab",2,2,"printer3d calipers","files","About 20 g of PETG, which handles heat better than PLA","Measure the shaft, including its flat, and model the socket 0.2 mm oversize for a press fit."],
+["Lithophane night light","fab",2,4,"printer3d","solderiron hotglue","White PLA; a warm-white LED puck or strip; a USB cable","A photo printed as varying thickness. Print it standing upright at 0.12 mm layers for the cleanest image."],
+["Finger-joint plywood box","fab",1,1.5,"lasercutter","sandblock clamps","1/8 in (3 mm) Baltic birch plywood, 12 in × 20 in; wood glue","Generate the pattern with a box-maker tool, set the kerf compensation and glue the joints."],
+["Engraved slate coasters","fab",1,1,"lasercutter","","A set of 4 in slate coasters; mineral oil to darken the slate; felt pads","Slate engraves pale grey with no masking. Run one test square to find your power and speed."],
+["Vinyl pantry labels","fab",1,1,"vinylcutter","","Permanent adhesive vinyl; transfer tape; a weeding hook","Cut, weed away the background and move each label over with transfer tape."],
+["Heat-transfer T-shirt","fab",1,1.5,"vinylcutter iron","","A cotton T-shirt; heat-transfer vinyl; parchment paper","Mirror the design before cutting. Press firmly on the cotton setting with no steam."],
+["CNC-carved catch-all tray","fab",2,3,"cnc @sand","clamps","A hardwood blank, 3/4 in × 6 in × 9 in; a 1/4 in ball-nose or bowl bit; hardwax oil","A pocket toolpath for the dish and a profile cut with tabs for the outline."],
+["Flat-pack plywood stool","fab",3,6,"cnc ros mallet","router","Half a sheet of 3/4 in Baltic birch plywood; hardwax oil","Press-fit joints and no fasteners. Cut a test joint first, and add dog-bone fillets to the inside corners."],
+
+["Canvas tote bag","sew",1,2,"sewingmachine @fabcut iron","","1/2 yard of 10 oz canvas; 2 yards of 1 in cotton webbing; all-purpose thread; a size 16 needle","Two rectangles, boxed corners and webbing handles. All straight seams."],
+["Lined zipper pouch","sew",2,1.5,"sewingmachine @fabcut iron","","Two fat quarters (outer and lining); a 9 in zipper; fusible interfacing; a zipper foot","The standard first zipper project. Leave the zipper half open before sewing the sides."],
+["Envelope pillow cover","sew",1,1,"sewingmachine @fabcut iron","tape","5/8 yard of home-decor fabric for an 18 in pillow; thread","One front panel and two overlapping back panels. No zipper and no buttons."],
+["Hem a pair of pants","sew",1,0.5,"@sew @fabcut iron","tape","Matching thread; pins or clips; tailor's chalk","Mark the length while wearing the shoes you'd wear with them. Press the fold before you stitch."],
+["Waxed-canvas shop apron","sew",2,3,"sewingmachine @fabcut iron","rivetsetter","1 yard of 10 oz waxed canvas; 3 yards of 1 in cotton webbing; heavy-duty thread; a size 18 denim needle","A bib, a chest pocket, a divided lap pocket and cross-back straps."],
+["Baby patchwork quilt","sew",3,15,"sewingmachine rotarycutter iron","","Eight fat quarters; 1 1/4 yards of backing; crib-size batting (45 in × 60 in); 1/2 yard of binding fabric","Five-inch squares in a simple grid, quilted in straight lines."],
+["Hand-sewn felt plush","sew",1,2,"needles @fabcut","hotglue","Wool-blend felt sheets; embroidery floss; polyester stuffing","Two matching shapes joined with a blanket stitch and stuffed before the last inch is closed."],
+["Sashiko knee patch","sew",1,1,"needles @fabcut","iron","A denim scrap; sashiko thread; a long sashiko needle; a chalk pencil","Visible mending. Rows of running stitches hold the patch and reinforce the cloth around it."],
+["Simple curtain panels","sew",1,3,"sewingmachine @fabcut iron tape","","Fabric twice the window width, plus 10 in of length per panel for hems; thread; curtain clips or a rod pocket","Long straight hems. Press each fold before sewing and the panels hang flat."],
+["Reupholster a dining-chair seat","sew",1,1,"stapler screwdrivers @fabcut","pliers","3/4 yard of upholstery fabric per two seats; 1 in foam and batting if the old padding is flat; 3/8 in staples","Unscrew the seat, pull the fabric taut from the centre of each side and staple toward the corners."],
+["Roll-up tool roll","sew",2,2,"sewingmachine @fabcut iron","","1/2 yard of canvas or denim; 1 yard of twill tape for the tie; heavy-duty thread","A folded pocket stitched into slots sized to your tools, with a flap to stop them sliding out."],
+
+["Card wallet","leather",2,3,"leatherkit utilityknife mallet","sandblock","A panel of 3 to 4 oz vegetable-tanned leather, 8 in × 10 in; 0.6 mm waxed thread; edge finish","Three pockets, saddle-stitched by hand. Burnish the edges to finish."],
+["Leather belt","leather",1,1.5,"utilityknife leatherpunch","rivetsetter screwdrivers","An 8 to 9 oz belt blank, 1 1/2 in wide; a buckle; Chicago screws or rivets; edge finish","Cut to length, punch the buckle slot and five holes 1 in apart, and fix the buckle with Chicago screws."],
+["Key fob","leather",1,0.5,"utilityknife leatherpunch rivetsetter mallet","","A 5 to 6 oz leather offcut, 1 in × 8 in; one rivet; a split ring","A strip folded through a ring and closed with one rivet."],
+["Knife sheath","leather",2,3,"leatherkit utilityknife mallet","rivetsetter","7 to 8 oz vegetable-tanned leather; 1 mm waxed thread; contact cement","Glue a welt along the edge so the blade can't cut the stitches."],
+["Watch strap","leather",3,4,"leatherkit utilityknife leatherpunch mallet","","3 oz leather for the top and 2 oz for the lining; a buckle and spring bars to match your lug width; 0.45 mm thread; contact cement","Small parts and fine stitching at about 3 mm spacing. Precision matters more than strength here."],
+["Snap cable wraps","leather",1,0.5,"utilityknife rivetsetter mallet","leatherpunch","Leather offcuts, 3/4 in × 4 in; line 20 snaps","A strip with a snap at each end. A good use for scraps."],
+
+["Hang a gallery wall","home",1,1.5,"hammer level tape","drill","Picture hooks rated for your frames; kraft paper and painter's tape for templates","Tape paper templates to the wall first. Centre the arrangement 57 in from the floor."],
+["Patch a hole in drywall","home",1,1.5,"utilityknife @sand","drill","A self-adhesive mesh patch for holes up to 6 in; lightweight joint compound; a 6 in and a 10 in taping knife; primer","Three thin coats, each feathered wider than the last. Sand lightly between coats."],
+["Swap a switch for a dimmer","home",2,0.5,"screwdrivers wirestrippers multimeter","pliers","A dimmer rated for your bulbs (LED-compatible); wire connectors","Turn the breaker off and confirm the wires are dead with the multimeter before touching them. Check your local code, since some places require an electrician."],
+["Re-glue a wobbly chair","home",1,1,"clamps mallet","sandblock","Wood glue; a ratchet strap or band clamp for odd shapes","Knock the loose joints apart, scrape off the old glue, re-glue and clamp overnight."],
+["Garage pegboard wall","home",1,1.5,"drill level tape @cut","","A 4 ft × 8 ft sheet of 1/4 in pegboard; 1×2 furring strips; 2 in screws","Furring strips hold the board 3/4 in off the wall so the hooks have room behind it."],
+["Bike tune-up","home",1,1.5,"wrenches screwdrivers pliers","","Chain lube; degreaser; rags; new brake and shift cables if the old ones are frayed","Clean and lube the chain, set the brake pads, then adjust the derailleur limit screws and cable tension."],
+["Mount a TV on the wall","home",1,1,"drill level wrenches tape","","A VESA mount rated for the TV's weight, with its lag bolts; a stud finder","Lag bolts go into the centre of two studs. Drill pilot holes first."],
+["Refinish a thrifted dresser","home",1,6,"ros screwdrivers","heatgun sandblock","80, 120 and 220 grit discs; wood filler; primer and enamel, or stain and polyurethane; new pulls","Pull the hardware, sand through the grits, fill the dings and refinish."],
+["Baseboard trim install","home",2,6,"mitersaw bradnailer tape","copingsaw level","Primed baseboard for the room perimeter plus 10 %; 2 in brad nails; paintable caulk; wood filler","Miter the outside corners and cope the inside ones for tight joints on walls that aren't square."],
+["Pallet compost bin","home",1,2,"drill @cut hammer","pliers","Four heat-treated pallets (look for the HT stamp); 3 in exterior screws; two hinges for the front","Three pallets screwed into a U, with the fourth hinged on as a door."],
+["Engraved drinking glasses","home",1,1,"rotarytool","","Plain glasses; a diamond engraving bit; a printed design taped inside the glass; safety glasses","Trace the design through the glass at low speed with a light touch."]
+];
+
+const TOOL = {};
+TOOLS.forEach(t => { TOOL[t[0]] = {id:t[0], name:t[1], cat:t[2]}; });
+const words = s => s ? s.split(" ") : [];
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const PROJECTS = RAW.map(r => ({id:slug(r[0]), name:r[0], craft:r[1], level:r[2], hours:r[3], need:words(r[4]), nice:words(r[5]), mat:r[6], blurb:r[7]}));
+
+function reqOptions(r){ return r[0] === "@" ? GROUPS[r.slice(1)].any : [r]; }
+function reqMet(r, owned){ return reqOptions(r).some(t => owned.has(t)); }
+function reqLabel(r, owned){
+  if (r[0] !== "@") return TOOL[r].name;
+  const g = GROUPS[r.slice(1)];
+  const have = g.any.find(t => owned.has(t));
+  return have ? TOOL[have].name : g.label;
+}
+function missing(p, owned){ return p.need.filter(r => !reqMet(r, owned)); }
+function orList(a){ return a.length < 2 ? a.join("") : a.slice(0,-1).join(", ") + " or " + a[a.length-1]; }
+/* Which single tool not yet owned finishes the most projects? */
+function nextTools(owned){
+  const open = PROJECTS.filter(p => missing(p, owned).length > 0);
+  const out = [];
+  for (const t of TOOLS){
+    const id = t[0];
+    if (owned.has(id)) continue;
+    const plus = new Set(owned); plus.add(id);
+    const unlocked = open.filter(p => missing(p, plus).length === 0);
+    const uses = PROJECTS.filter(p => p.need.some(r => reqOptions(r).includes(id))).length;
+    out.push({id, unlocked, uses});
+  }
+  out.sort((a,b) => b.unlocked.length - a.unlocked.length || b.uses - a.uses);
+  return out;
+}
+/*__UI__*/
+
+/* ================= state ================= */
+const LS = "makeable.v1";
+const $ = id => document.getElementById(id);
+let owned = new Set(), saved = new Set(), example = false;
+let lastCleared = null;
+let filter = {status:"all", craft:"all", level:3, time:99};
+const openCards = new Set();
+const plans = {};           // project id -> {text, busy, note, ctl}
+let sample = null;
+let ideas = [];
+
+function h(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs){
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.slice(0,2) === "on") e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()){
+    if (c == null || c === false) continue;
+    e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  return e;
+}
+const timeText = hrs => hrs < 1 ? Math.round(hrs*60) + " min" : hrs + " h";
+
+function readLocal(){
+  try { const d = JSON.parse(localStorage.getItem(LS)); if (d && Array.isArray(d.tools)) return d; } catch(e){}
+  return null;
+}
+function writeLocal(){
+  try { localStorage.setItem(LS, JSON.stringify({tools:[...owned], saved:[...saved]})); } catch(e){}
+}
+function adopt(d){
+  owned = new Set((Array.isArray(d.tools) ? d.tools : []).filter(t => TOOL[t]));
+  const ids = new Set(PROJECTS.map(p => p.id));
+  saved = new Set((Array.isArray(d.saved) ? d.saved : []).filter(s => ids.has(s)));
+  example = false;
+}
+
+/* ---- account storage: one private document per person ---- */
+let ref = null, writing = false, again = false, dirty = false, wt = 0;
+const use = n => (window.claude && window.claude.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null));
+function setSync(s){
+  $("sync-note").textContent = s === "cloud" ? "Saved to your Claude account, so your board follows you to other devices."
+    : s === "fail" ? "Couldn't save to your account. Your board is still saved in this browser."
+    : "Saved in this browser.";
+}
+async function flush(){
+  if (!ref) return;
+  if (writing){ again = true; return; }
+  writing = true;
+  try { await ref.set({tools:[...owned], saved:[...saved], v:1}); setSync("cloud"); }
+  catch(e){ setSync("fail"); }
+  writing = false;
+  if (again){ again = false; flush(); }
+}
+function persist(){
+  dirty = true;
+  writeLocal();
+  if (ref){ clearTimeout(wt); wt = setTimeout(flush, 700); }
+}
+async function initCloud(){
+  const [db, user] = await Promise.all([use("db"), use("user")]);
+  if (!db || !user) return;
+  const uid = await user.id();
+  if (!uid) return;
+  try {
+    const r = db.doc("data/users/" + uid + "/toolbox");
+    const snap = await r.get();
+    ref = r;
+    if (snap.exists && !dirty){ adopt(snap.data() || {}); writeLocal(); renderAll(); setSync("cloud"); }
+    else if (dirty || !example){ flush(); }
+    else setSync("cloud");
+  } catch(e){ ref = null; }
+}
+
+/* ================= toolbox ================= */
+function buildBench(){
+  const root = $("tool-groups");
+  for (const [cat, label] of TOOL_CATS){
+    const list = h("div", {class:"tools"});
+    for (const t of TOOLS) if (t[2] === cat){
+      list.append(h("button", {type:"button", class:"tool", "data-id":t[0], "aria-pressed":"false", onclick:() => toggleTool(t[0])}, t[1]));
+    }
+    root.append(h("div", {class:"tool-group", "data-cat":cat}, h("h3", null, label), list));
+  }
+}
+function paintBench(){
+  document.querySelectorAll(".tool").forEach(b => b.setAttribute("aria-pressed", owned.has(b.dataset.id) ? "true" : "false"));
+  $("example-note").hidden = !example;
+  $("undo-note").hidden = !lastCleared;
+  $("clear-all").hidden = owned.size === 0;
+}
+function toggleTool(id, force){
+  const on = force === undefined ? !owned.has(id) : force;
+  if (on) owned.add(id); else owned.delete(id);
+  example = false; lastCleared = null;
+  persist(); renderAll();
+}
+function clearAll(){
+  lastCleared = [...owned];
+  owned = new Set(); example = false;
+  persist(); renderAll();
+}
+$("clear-all").addEventListener("click", clearAll);
+$("start-empty").addEventListener("click", clearAll);
+$("undo-clear").addEventListener("click", () => {
+  if (lastCleared) owned = new Set(lastCleared);
+  lastCleared = null; persist(); renderAll();
+});
+$("tool-search").addEventListener("input", e => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll(".tool-group").forEach(g => {
+    let any = false;
+    g.querySelectorAll(".tool").forEach(b => {
+      const hit = !q || b.textContent.toLowerCase().includes(q);
+      b.hidden = !hit; if (hit) any = true;
+    });
+    g.hidden = !any;
+  });
+});
+
+/* ================= masthead ================= */
+function renderMast(st){
+  const c = $("count"); c.textContent = "";
+  c.append(h("b", null, st.ready), h("span", null, h("strong", null, st.ready === 1 ? "project ready to make" : "projects ready to make"),
+    " with ", owned.size, owned.size === 1 ? " tool" : " tools", ". ", st.near, " more ", st.near === 1 ? "is" : "are", " one tool away."));
+  const tape = $("tape"); tape.textContent = "";
+  PROJECTS.forEach((p, i) => {
+    const n = i + 1;
+    const cell = h("i", {class:(i < st.ready ? "r" : i < st.ready + st.near ? "n" : "") + (n % 10 === 0 ? " ten" : n % 5 === 0 ? " five" : "")});
+    if (n % 10 === 0 && n < PROJECTS.length) cell.append(h("em", null, n));
+    tape.append(cell);
+  });
+  tape.setAttribute("aria-label", st.ready + " of " + PROJECTS.length + " catalog projects ready, " + st.near + " one tool away");
+  $("tape-note").textContent = "1 mark = 1 project, " + PROJECTS.length + " in the catalog";
+  $("sw-tools").textContent = "My tools · " + owned.size;
+  $("sw-projects").textContent = "Projects · " + st.ready + " ready";
+}
+
+/* ================= best next tool ================= */
+function renderNext(){
+  const list = $("next-list"); list.textContent = "";
+  const ranked = nextTools(owned);
+  /* skip a tool whose projects are all covered by one already shown (band saw vs. jigsaw) */
+  const winners = [];
+  for (const r of ranked){
+    if (!r.unlocked.length || winners.length === 3) break;
+    if (!winners.some(w => r.unlocked.every(p => w.unlocked.includes(p)))) winners.push(r);
+  }
+  if (winners.length){
+    $("next-sub").textContent = "Each of these finishes projects you're one tool short of.";
+    for (const w of winners){
+      const names = w.unlocked.map(p => p.name);
+      list.append(h("li", null,
+        h("b", null, TOOL[w.id].name),
+        h("span", {class:"n"}, "+" + w.unlocked.length + (w.unlocked.length === 1 ? " project" : " projects")),
+        h("small", null, names.slice(0,4).join(", ") + (names.length > 4 ? " and " + (names.length - 4) + " more" : "")),
+        h("button", {type:"button", class:"btn", onclick:() => toggleTool(w.id, true)}, "I have one")));
+    }
+  } else if (ranked.length){
+    $("next-sub").textContent = owned.size ? "No single tool finishes a project right now. These show up in the most projects." : "Your board is empty. These tools show up in the most projects.";
+    for (const w of ranked.slice().sort((a,b) => b.uses - a.uses).slice(0, 3)){
+      list.append(h("li", null,
+        h("b", null, TOOL[w.id].name),
+        h("span", {class:"n"}, "used in " + w.uses + " projects"),
+        h("button", {type:"button", class:"btn", onclick:() => toggleTool(w.id, true)}, "I have one")));
+    }
+  } else {
+    $("next-sub").textContent = "You own every tool in the catalog.";
+  }
+}
+
+/* ================= projects ================= */
+const STATUS = [["all","All"],["ready","Ready"],["near","One tool away"],["saved","Saved"]];
+function statusOf(p){ const m = p._miss.length; return m === 0 ? "ready" : m === 1 ? "near" : "far"; }
+
+function renderFilters(st){
+  const seg = $("status-seg"); seg.textContent = "";
+  const counts = {all:PROJECTS.length, ready:st.ready, near:st.near, saved:saved.size};
+  for (const [k, label] of STATUS){
+    seg.append(h("button", {type:"button", "aria-pressed":String(filter.status === k), onclick:() => { filter.status = k; renderResults(); }},
+      label, h("span", null, counts[k])));
+  }
+}
+function planBlock(p){
+  if (!sample) return null;
+  const s = plans[p.id] || {};
+  const wrap = h("div", {class:"plan"});
+  wrap.append(h("button", {type:"button", class:"btn", onclick:() => s.busy ? s.ctl.abort() : writePlan(p)},
+    s.busy ? "Stop" : s.text ? "Write it again" : "Write a build plan for my tools"));
+  if (s.busy || s.text) wrap.append(h("div", {class:"plan-out", id:"plan-" + p.id}, s.text || "Thinking…"));
+  if (s.note) wrap.append(h("p", {class:"note"}, s.note));
+  return wrap;
+}
+function card(p){
+  const st = statusOf(p), miss = p._miss;
+  const label = st === "ready" ? "Ready to make" : st === "near" ? "One tool away" : miss.length + " tools away";
+  const isSaved = saved.has(p.id);
+  const saveBtn = h("button", {type:"button", class:"save", "aria-pressed":String(isSaved), "aria-label":(isSaved ? "Remove " : "Save ") + p.name,
+    onclick:() => {
+      if (saved.has(p.id)) saved.delete(p.id); else saved.add(p.id);
+      persist(); renderResults();
+    }}, isSaved ? "Saved" : "Save");
+  const req = h("ul", {class:"req", "aria-label":"Tools needed"});
+  for (const r of p.need) req.append(h("li", {class:reqMet(r, owned) ? "have" : "miss"}, reqLabel(r, owned)));
+
+  const dl = h("dl");
+  dl.append(h("div", null, h("dt", null, "Materials"), h("dd", null, p.mat)));
+  if (miss.length){
+    const parts = miss.map(r => r[0] === "@" ? GROUPS[r.slice(1)].label.toLowerCase() + " (" + orList(reqOptions(r).map(t => TOOL[t].name.toLowerCase())) + ")" : TOOL[r].name.toLowerCase());
+    dl.append(h("div", null, h("dt", null, "Still needed"), h("dd", null, parts.join("; "))));
+  }
+  if (p.nice.length){
+    const nice = p.nice.map(r => r[0] === "@" ? GROUPS[r.slice(1)].label.toLowerCase() : TOOL[r].name.toLowerCase());
+    dl.append(h("div", null, h("dt", null, "Nice to have"), h("dd", null, nice.join(", "))));
+  }
+  const det = h("details", null, h("summary", null, "Materials and build plan"), h("div", {class:"more"}, dl, planBlock(p)));
+  det.open = openCards.has(p.id);
+  det.addEventListener("toggle", () => { if (det.open) openCards.add(p.id); else openCards.delete(p.id); });
+
+  return h("article", {class:"card " + st},
+    h("div", {class:"card-top"}, h("span", {class:"pill " + st}, label), saveBtn),
+    h("h3", null, p.name),
+    h("p", {class:"meta"}, CRAFTS[p.craft] + " · " + LEVELS[p.level] + " · " + timeText(p.hours)),
+    h("p", {class:"blurb"}, p.blurb),
+    req, det);
+}
+function renderResults(){
+  for (const p of PROJECTS) p._miss = missing(p, owned);
+  const st = {ready:PROJECTS.filter(p => p._miss.length === 0).length, near:PROJECTS.filter(p => p._miss.length === 1).length};
+  renderMast(st); renderFilters(st);
+  const list = PROJECTS.filter(p =>
+    (filter.status === "all" || (filter.status === "saved" ? saved.has(p.id) : statusOf(p) === filter.status)) &&
+    (filter.craft === "all" || p.craft === filter.craft) && p.level <= filter.level && p.hours <= filter.time)
+    .sort((a,b) => a._miss.length - b._miss.length || a.level - b.level || a.hours - b.hours);
+  const root = $("cards"); root.textContent = "";
+  if (!list.length){
+    root.append(h("p", {class:"empty"}, filter.status === "saved" ? "Nothing saved yet. Use Save on any project to keep it here." : "No projects match these filters. Try All, or a longer time limit."));
+  } else for (const p of list) root.append(card(p));
+}
+function renderAll(){ paintBench(); renderNext(); renderResults(); }
+
+/* ================= Claude ================= */
+function sayError(e){
+  const c = e && e.code;
+  if (c === "cancelled") return "";
+  if (c === "rate_limited") return "Claude is busy or you've reached a usage limit. Try again later.";
+  if (c === "session_expired") return "Sign in to Claude again, then retry.";
+  if (c === "refused") return "Claude declined that request.";
+  if (c === "invalid_json") return "The answer came back in the wrong shape. Try again.";
+  if (c === "not_granted" || c === "sampling_disabled" || c === "not_declared" || c === "capability_disabled" || c === "capability_removed")
+    return "Claude isn't available on this page for you.";
+  return "Couldn't reach Claude. Try again.";
+}
+const ownedNames = () => [...owned].map(t => TOOL[t].name);
+async function writePlan(p){
+  const s = plans[p.id] = plans[p.id] || {};
+  const redo = !!s.text;
+  s.busy = true; s.text = ""; s.note = ""; s.ctl = new AbortController();
+  openCards.add(p.id); renderResults();
+  const miss = missing(p, owned).map(r => reqLabel(r, owned));
+  const prompt = "Write a build plan for a home maker.\n\nProject: " + p.name + "\nAbout: " + p.blurb + "\nMaterials: " + p.mat +
+    "\nTools the maker owns: " + (ownedNames().join(", ") || "none") +
+    "\nTools this project normally calls for: " + p.need.map(r => reqLabel(r, owned)).join(", ") +
+    (miss.length ? "\nThey do not own: " + miss.join(", ") + ". Give a workaround using the tools they own, or say plainly that there isn't a safe one." : "") +
+    "\n\nWrite: a parts or cut list with dimensions where it applies, then 6 to 10 numbered steps that use only the tools they own, then the two mistakes beginners most often make on this project. Add a short safety note on any step that is dangerous. Plain text only, no Markdown symbols, under 350 words.";
+  try {
+    const res = await sample(prompt, {signal:s.ctl.signal, cache:!redo, onText:({text}) => {
+      s.text = text; const el = $("plan-" + p.id); if (el) el.textContent = text;
+    }});
+    s.text = res.text;
+    if (res.truncated) s.note = "The plan was cut short.";
+  } catch(e){
+    s.text = (e && e.code !== "refused" && e.text) || "";
+    s.note = sayError(e);
+  }
+  s.busy = false; renderResults();
+}
+function ideaCard(d){
+  return h("article", {class:"card"},
+    h("div", {class:"card-top"}, h("span", {class:"pill idea"}, "Idea from Claude")),
+    h("h3", null, d.name),
+    h("p", {class:"meta"}, (CRAFTS[d.craft] || "Project") + " · " + (LEVELS[d.level] || "Any level") + (d.hours ? " · " + timeText(d.hours) : "")),
+    h("p", {class:"blurb"}, d.blurb),
+    d.tools.length ? h("ul", {class:"req"}, d.tools.map(t => h("li", null, t))) : null,
+    d.materials ? h("div", {class:"more"}, h("dl", null, h("div", null, h("dt", null, "Materials"), h("dd", null, d.materials)))) : null);
+}
+let ideasCtl = null;
+async function askIdeas(){
+  const btn = $("ideas-btn"), note = $("ideas-note");
+  if (ideasCtl){ ideasCtl.abort(); return; }
+  if (!owned.size){ note.textContent = "Mark at least one tool first."; return; }
+  ideasCtl = new AbortController();
+  btn.textContent = "Stop"; note.textContent = "Thinking…";
+  const craft = filter.craft === "all" ? "" : " Keep them all in this craft: " + CRAFTS[filter.craft] + ".";
+  const prompt = "Suggest 6 projects a home maker could build using ONLY these tools: " + ownedNames().join(", ") + "." + craft +
+    " Do not repeat any of these: " + PROJECTS.map(p => p.name).concat(ideas.map(i => i.name)).join("; ") + "." +
+    " Reply with only a JSON array. Each item: {\"name\": string, \"craft\": one of \"wood\",\"metal\",\"elec\",\"fab\",\"sew\",\"leather\",\"home\", \"level\": 1, 2 or 3 (beginner to advanced), \"hours\": number, \"tools\": array of tool names taken from the list above, \"materials\": string with real sizes and quantities, \"blurb\": string of at most 30 words}.";
+  try {
+    const out = await sample.json(prompt, {signal:ideasCtl.signal, cache:false});
+    const clean = (Array.isArray(out) ? out : []).filter(d => d && typeof d.name === "string" && typeof d.blurb === "string").slice(0, 6).map(d => ({
+      name:d.name.slice(0, 80), blurb:d.blurb.slice(0, 300), craft:String(d.craft), level:Number(d.level) || 0,
+      hours:Number(d.hours) > 0 ? Math.round(Number(d.hours) * 2) / 2 : 0,
+      tools:(Array.isArray(d.tools) ? d.tools : []).slice(0, 10).map(t => String(t).slice(0, 40)),
+      materials:typeof d.materials === "string" ? d.materials.slice(0, 400) : ""}));
+    ideas = clean.concat(ideas);
+    const root = $("idea-cards"); root.textContent = "";
+    for (const d of ideas) root.append(ideaCard(d));
+    note.textContent = clean.length ? "" : "No ideas came back. Try again.";
+  } catch(e){ note.textContent = sayError(e); }
+  ideasCtl = null; btn.textContent = ideas.length ? "Suggest six more" : "Suggest six more";
+}
+$("ideas-btn").addEventListener("click", askIdeas);
+
+/* ================= boot ================= */
+(function boot(){
+  const craftSel = $("f-craft");
+  craftSel.append(h("option", {value:"all"}, "All crafts"));
+  for (const k in CRAFTS) craftSel.append(h("option", {value:k}, CRAFTS[k]));
+  craftSel.addEventListener("change", e => { filter.craft = e.target.value; renderResults(); });
+  $("f-level").addEventListener("change", e => { filter.level = Number(e.target.value); renderResults(); });
+  $("f-time").addEventListener("change", e => { filter.time = Number(e.target.value); renderResults(); });
+  filter.craft = craftSel.value; filter.level = Number($("f-level").value); filter.time = Number($("f-time").value);
+
+  const setView = v => {
+    document.body.dataset.view = v;
+    $("sw-tools").setAttribute("aria-pressed", String(v === "tools"));
+    $("sw-projects").setAttribute("aria-pressed", String(v === "projects"));
+  };
+  $("sw-tools").addEventListener("click", () => setView("tools"));
+  $("sw-projects").addEventListener("click", () => setView("projects"));
+  setView("projects");
+
+  const local = readLocal();
+  if (local) adopt(local); else { owned = new Set(STARTER); example = true; }
+  buildBench(); renderAll();
+
+  initCloud();
+  use("sample").then(s => { if (!s) return; sample = s; $("ideas").hidden = false; renderResults(); });
+})();
+</script>
