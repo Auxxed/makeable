@@ -1064,8 +1064,13 @@ $("ideas-btn").addEventListener("click", askIdeas);
     }
   });
 
-  const local = readLocal();
-  if (local) adopt(local); else { owned = new Set(STARTER); example = true; }
+  const urlTools = new URLSearchParams(window.location.search).get("tools");
+  if (urlTools !== null) {
+    adopt({tools: urlTools.split(",").map(s => s.trim()).filter(Boolean), saved: []});
+  } else {
+    const local = readLocal();
+    if (local) adopt(local); else { owned = new Set(STARTER); example = true; }
+  }
   buildBench(); renderAll();
 
   initCloud();
