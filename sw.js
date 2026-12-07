@@ -1,4 +1,4 @@
-const CACHE = "makeable-v2";
+const CACHE = "makeable-v3";
 const PRECACHE = [
   "./",
   "./index.html",
