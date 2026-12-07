@@ -1,18 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Makeable</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Mark the tools you own. See every project you can build with them, and the one tool that would open up the most new ones.">
+<meta name="theme-color" content="#e7ebee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f141a" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Makeable">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Staatliches&display=swap">
+<script>
+try {
+  var t = localStorage.getItem("makeable.theme");
+  if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+} catch (e) {}
+</script>
 <style>
 /* Layout: a tape measure scaled to the catalog runs under the name; pegboard toolbox on the left,
-   project cards on the right; phones show one pane at a time behind a sticky switch. */
+   project cards on the right; phones show one pane at a time behind a native bottom tab bar. */
 :root{
   --bg:#e7ebee; --surface:#f7f9fa; --panel:#d9e0e5; --peg:#b3bfc8;
   --ink:#15202b; --muted:#536270; --line:#bfc9d1;
   --blue:#1b4db1; --blue-ink:#ffffff;
   --tape:#f2c00f; --tape-near:#f1dc8a; --tape-ink:#221c00; --tape-dim:#cfd7dd;
   --ready:#17683f; --ready-bg:#d3ecde; --near:#8a4f00; --near-bg:#f9e6bd;
+  --bar-bg:rgba(247,249,250,0.88);
   --display:"Staatliches","Barlow Condensed","Arial Narrow",Impact,sans-serif;
-  --body:"Barlow","Helvetica Neue",Arial,sans-serif;
+  --body:"Barlow",-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -21,6 +45,7 @@
     --blue:#8db2ff; --blue-ink:#0a1830;
     --tape:#f2c00f; --tape-near:#7d6719; --tape-ink:#221c00; --tape-dim:#232d38;
     --ready:#74d6a4; --ready-bg:#12301f; --near:#f1bb5d; --near-bg:#38290b;
+    --bar-bg:rgba(24,33,43,0.9);
     color-scheme:dark;
   }
 }
@@ -30,32 +55,43 @@
   --blue:#8db2ff; --blue-ink:#0a1830;
   --tape:#f2c00f; --tape-near:#7d6719; --tape-ink:#221c00; --tape-dim:#232d38;
   --ready:#74d6a4; --ready-bg:#12301f; --near:#f1bb5d; --near-bg:#38290b;
+  --bar-bg:rgba(24,33,43,0.9);
   color-scheme:dark;
 }
 
 *,*::before,*::after{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+body{margin:0;padding-top:env(safe-area-inset-top,0px);background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;min-height:100dvh;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg);pointer-events:none}
 h1,h2,h3,p,ul,dl,dd{margin:0}
 ul{padding:0;list-style:none}
 button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
+button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer;user-select:none}
+input,select{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+[hidden]{display:none !important}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 .wrap{max-width:1240px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 
 /* ---------- masthead ---------- */
-.mast{padding-block:28px 20px;display:grid;gap:18px}
-.mast-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}
-.mast h1{font-family:var(--display);font-weight:400;font-size:clamp(44px,8vw,68px);line-height:.9;letter-spacing:.02em}
-.mast .lede{color:var(--muted);max-width:44ch;font-size:17px}
+.mast{padding-block:24px 18px;display:grid;gap:16px}
+.mast-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 16px}
+.mast-brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px;min-width:0}
+.mast h1{font-family:var(--display);font-weight:400;font-size:clamp(42px,8vw,68px);line-height:.9;letter-spacing:.02em}
+.mast .lede{color:var(--muted);max-width:44ch;font-size:16.5px}
+.mast-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.icon-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;min-height:36px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13.5px;font-weight:600;line-height:1;white-space:nowrap}
+.icon-btn:hover{border-color:var(--ink)}
+.icon-btn.accent{border-color:var(--blue);background:var(--blue);color:var(--blue-ink)}
+.icon-btn.accent:hover{filter:brightness(1.06)}
+.icon-btn svg{width:15px;height:15px;flex-shrink:0}
 .count{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
 .count b{font-family:var(--body);font-weight:600;font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
 .count span{color:var(--muted)}
 .count strong{color:var(--ink);font-weight:600}
 
-.tape{display:flex;height:34px;border-radius:3px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.tape{display:flex;height:34px;border-radius:4px;overflow:hidden;position:relative;border:1px solid var(--line);user-select:none}
 .tape::before{content:"";flex:0 0 9px;background:var(--ink)}
 .tape i{flex:1 1 0;min-width:0;position:relative;background-color:var(--tape-dim);color:var(--muted);
   background-image:linear-gradient(currentColor,currentColor);background-repeat:no-repeat;background-position:left top;background-size:1px 32%}
@@ -72,26 +108,30 @@ button{cursor:pointer}
 .legend .plain{margin-left:auto}
 .legend .plain::before{display:none}
 
-/* ---------- phone switch ---------- */
+/* ---------- phone tab bar ---------- */
 .switch{display:none}
 
 /* ---------- layout ---------- */
-.layout{display:grid;grid-template-columns:minmax(270px,340px) minmax(0,1fr);gap:28px;align-items:start;padding-block:8px 56px}
+.layout{display:grid;grid-template-columns:minmax(285px,350px) minmax(0,1fr);gap:28px;align-items:start;padding-block:8px calc(56px + env(safe-area-inset-bottom,0px))}
 
 /* ---------- toolbox ---------- */
 #bench{background-color:var(--panel);background-image:radial-gradient(circle,var(--peg) 1.6px,transparent 2.2px);background-size:18px 18px;
-  border-radius:8px;padding:16px;display:grid;gap:16px;
-  position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);max-height:calc(100vh - 32px);overflow-y:auto}
+  border-radius:10px;padding:16px;display:grid;gap:16px;
+  position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .bench-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px}
 h2{font-family:var(--display);font-weight:400;font-size:28px;line-height:1;letter-spacing:.03em}
 #bench h2,#bench h3,.bench-note{background:var(--panel);padding:2px 6px;margin-left:-6px;border-radius:3px;justify-self:start}
 #bench h3{font:500 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:inline-block}
 .bench-note{font-size:14px;color:var(--muted);margin-left:0}
 .bench-note button,.linkish{background:none;border:0;padding:0;color:var(--blue);text-decoration:underline;text-underline-offset:2px}
-#tool-search{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.search-wrap{position:relative}
+#tool-search{width:100%;padding:10px 38px 10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:16px}
+.search-kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:500 12px/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:3px 6px;pointer-events:none;background:var(--bg)}
+#tool-search:focus+.search-kbd,#tool-search:not(:placeholder-shown)+.search-kbd{opacity:0}
+@media (hover:none) and (pointer:coarse){.search-kbd{display:none}#tool-search{padding-right:12px}}
 .tool-group{display:grid;gap:8px}
-.tools{display:flex;flex-wrap:wrap;gap:6px}
-.tool{padding:6px 11px;border-radius:5px;border:1.5px dashed var(--muted);background:var(--panel);color:var(--muted);font-size:14.5px;font-weight:500;line-height:1.3;text-align:left}
+.tools{display:flex;flex-wrap:wrap;gap:7px}
+.tool{padding:7px 12px;border-radius:6px;border:1.5px dashed var(--muted);background:var(--panel);color:var(--muted);font-size:14.5px;font-weight:500;line-height:1.3;text-align:left}
 .tool:hover{color:var(--ink);border-color:var(--ink)}
 .tool[aria-pressed="true"]{border-style:solid;border-color:var(--blue);background:var(--blue);color:var(--blue-ink)}
 
@@ -100,72 +140,120 @@ h2{font-family:var(--display);font-weight:400;font-size:28px;line-height:1;lette
 .next{display:grid;gap:10px}
 .next h2+p{color:var(--muted);font-size:15px}
 .next ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
-.next li{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:6px;align-content:start}
+.next li{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:13px;display:grid;gap:6px;align-content:start}
 .next li b{font-weight:600}
 .next li .n{font:500 13px/1.3 var(--mono);color:var(--near)}
 .next li small{color:var(--muted);font-size:13.5px;line-height:1.4}
-.btn{justify-self:start;padding:6px 12px;border-radius:5px;border:1px solid var(--blue);background:transparent;color:var(--blue);font-weight:600;font-size:14.5px}
+.btn{justify-self:start;padding:7px 13px;border-radius:6px;border:1px solid var(--blue);background:transparent;color:var(--blue);font-weight:600;font-size:14.5px}
 .btn:hover{background:var(--blue);color:var(--blue-ink)}
 .btn.solid{background:var(--blue);color:var(--blue-ink)}
 .btn[disabled]{opacity:.5;cursor:default}
 
-.filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
-.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--surface)}
-.seg button{border:0;background:none;padding:7px 12px;font-size:14.5px;font-weight:500;color:var(--muted)}
+.filters{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface);max-width:100%}
+.seg button{border:0;background:none;padding:8px 12px;font-size:14.5px;font-weight:500;color:var(--muted);white-space:nowrap}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .seg button span{font:500 12px/1 var(--mono);margin-left:5px}
-.filters select{padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);max-width:100%}
+.filter-selects{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filters select{padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface);max-width:100%;min-height:38px}
 
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;align-items:start}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;display:grid;gap:8px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:15px;display:grid;gap:8px;min-width:0}
 .card.far{background:transparent}
 .card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.pill{font:500 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:5px 8px;border-radius:3px;background:var(--panel);color:var(--muted)}
+.pill{font:500 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:5px 8px;border-radius:4px;background:var(--panel);color:var(--muted);user-select:none}
 .pill.ready{background:var(--ready-bg);color:var(--ready)}
 .pill.near{background:var(--near-bg);color:var(--near)}
 .pill.idea{background:transparent;border:1px solid var(--line)}
-.save{border:0;background:none;padding:2px 4px;font-size:14px;font-weight:600;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+.save{border:0;background:none;padding:4px 6px;margin:-4px -6px;font-size:14px;font-weight:600;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
 .save[aria-pressed="true"]{color:var(--blue)}
 .card h3{font-size:20px;font-weight:600;line-height:1.2;text-wrap:balance}
 .meta{font:400 13px/1.4 var(--mono);color:var(--muted)}
 .blurb{font-size:15.5px}
 .req{display:flex;flex-wrap:wrap;gap:5px}
-.req li{font-size:13.5px;line-height:1.3;padding:3px 8px;border-radius:4px;border:1.5px solid var(--line);color:var(--ink)}
+.req li{font-size:13.5px;line-height:1.3;padding:3px 8px;border-radius:5px;border:1.5px solid var(--line);color:var(--ink)}
 .req li.miss{border-style:dashed;border-color:var(--near);color:var(--near)}
 .card details{border-top:1px solid var(--line);padding-top:8px}
-.card summary{cursor:pointer;font-size:14.5px;font-weight:600;color:var(--blue)}
+.card summary{cursor:pointer;font-size:14.5px;font-weight:600;color:var(--blue);padding-block:2px;user-select:none;-webkit-tap-highlight-color:transparent}
 .more{display:grid;gap:10px;padding-top:10px;font-size:15px}
 .more dt{font:500 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .more dl{display:grid;gap:8px}
 .plan{display:grid;gap:8px}
-.plan-out{white-space:pre-wrap;font-size:15px;line-height:1.55;background:var(--bg);border-radius:5px;padding:12px;max-width:68ch}
+.plan-out{white-space:pre-wrap;font-size:15px;line-height:1.55;background:var(--bg);border-radius:6px;padding:12px;max-width:68ch}
 .note{font-size:13.5px;color:var(--muted)}
 .empty{color:var(--muted);padding:24px 0}
 .ideas{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:22px}
 .ideas>p{color:var(--muted);max-width:60ch;font-size:15px}
 
 @media (max-width:859px){
-  .switch{display:grid;grid-template-columns:1fr 1fr;gap:0;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:8px}
-  .switch button{border:1px solid var(--line);background:var(--surface);padding:10px 8px;font-weight:600;color:var(--muted)}
-  .switch button:first-child{border-radius:6px 0 0 6px}
-  .switch button:last-child{border-radius:0 6px 6px 0;border-left:0}
-  .switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-  .layout{grid-template-columns:minmax(0,1fr)}
-  #bench{position:static;max-height:none;overflow:visible}
+  .mast{padding-block:14px 12px;gap:12px}
+  .mast .lede{font-size:15px}
+  .count b{font-size:32px}
+  .legend .plain{margin-left:0}
+  .layout{grid-template-columns:minmax(0,1fr);padding-block:4px calc(92px + env(safe-area-inset-bottom,0px))}
+  #bench{position:static;max-height:none;overflow:visible;padding:14px}
   body[data-view="projects"] #bench{display:none}
   body[data-view="tools"] #results{display:none}
-  .mast{padding-block:20px 12px}
+  /* Native bottom tab bar */
+  .switch{display:grid;grid-template-columns:1fr 1fr;position:fixed;inset:auto 0 0;z-index:20;
+    background:var(--bar-bg);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    border-top:1px solid var(--line);
+    padding:6px max(12px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
+    gap:8px}
+  .switch button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    border:0;border-radius:10px;background:transparent;padding:7px 8px;min-height:52px;
+    font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.1}
+  .switch button svg{width:21px;height:21px}
+  .switch .tab-meta{font:500 11px/1 var(--mono);opacity:.85}
+  .switch button[aria-pressed="true"]{color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent)}
+  .switch button[aria-pressed="true"]::before{content:"";position:absolute;top:-6px;left:24%;right:24%;height:3px;border-radius:0 0 3px 3px;background:var(--blue)}
+  .tool{padding:9px 13px;font-size:15px;min-height:40px}
+  .btn{min-height:40px;padding:8px 14px}
+  .save{padding:6px 8px;margin:-6px -8px}
+  .card summary{padding-block:5px}
+  .filters{display:grid;gap:10px}
+  .seg{display:flex;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;width:100%}
+  .seg::-webkit-scrollbar{display:none}
+  .seg button{flex:1 0 auto;min-height:40px;padding:8px 11px}
+  .filter-selects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .filter-selects select:first-child{grid-column:1 / -1}
+  .filters select{width:100%;min-height:42px;font-size:16px}
+}
+@media (max-width:559px){
+  .mast-top{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  .mast-brand{display:contents}
+  .mast h1{grid-row:1;grid-column:1}
+  .mast-actions{grid-row:1;grid-column:2}
+  .mast .lede{grid-column:1 / -1}
+  .tape i.odd-ten em{display:none}
+  .mast-actions .btn-label{display:none}
+  .icon-btn{padding:8px 10px}
 }
 @media (prefers-reduced-motion:no-preference){
-  .tool,.btn,.seg button{transition:background-color .12s,color .12s,border-color .12s}
+  .tool,.btn,.seg button,.icon-btn,.switch button{transition:background-color .14s,color .14s,border-color .14s,transform .1s}
+  .tool:active,.btn:active,.icon-btn:active,.switch button:active{transform:scale(.97)}
 }
 </style>
+</head>
+<body>
 
 <header class="wrap mast">
   <div class="mast-top">
-    <h1>Makeable</h1>
-    <p class="lede">Mark the tools you own. See every project you can build with them, and the one tool that would open up the most new ones.</p>
+    <div class="mast-brand">
+      <h1>Makeable</h1>
+      <p class="lede">Mark the tools you own. See every project you can build with them, and the one tool that would open up the most new ones.</p>
+    </div>
+    <div class="mast-actions">
+      <button type="button" class="icon-btn accent" id="install-btn" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+        <span class="btn-label">Install</span>
+      </button>
+      <button type="button" class="icon-btn" id="theme-btn" aria-label="Change color theme">
+        <svg id="theme-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+        <span class="btn-label" id="theme-label">Auto</span>
+      </button>
+    </div>
   </div>
   <div class="count" id="count" aria-live="polite"></div>
   <div>
@@ -175,10 +263,18 @@ h2{font-family:var(--display);font-weight:400;font-size:28px;line-height:1;lette
 </header>
 
 <div class="wrap">
-  <div class="switch" role="group" aria-label="Show">
-    <button type="button" id="sw-tools" aria-pressed="false">My tools</button>
-    <button type="button" id="sw-projects" aria-pressed="true">Projects</button>
-  </div>
+  <nav class="switch" role="tablist" aria-label="Views">
+    <button type="button" role="tab" id="sw-tools" aria-pressed="false" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <span>My tools</span>
+      <span class="tab-meta" id="sw-tools-meta">0 owned</span>
+    </button>
+    <button type="button" role="tab" id="sw-projects" aria-pressed="true" aria-selected="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
+      <span>Projects</span>
+      <span class="tab-meta" id="sw-projects-meta">0 ready</span>
+    </button>
+  </nav>
 
   <div class="layout">
     <aside id="bench" aria-label="My tools">
@@ -189,7 +285,10 @@ h2{font-family:var(--display);font-weight:400;font-size:28px;line-height:1;lette
       <p class="bench-note" id="example-note" hidden>This is an example board with a common starter kit. Tap tools to match what you own, or <button type="button" id="start-empty">start empty</button>.</p>
       <p class="bench-note" id="undo-note" hidden>Board cleared. <button type="button" id="undo-clear">Undo</button></p>
       <label class="sr-only" for="tool-search">Find a tool</label>
-      <input id="tool-search" type="search" placeholder="Find a tool" autocomplete="off">
+      <div class="search-wrap">
+        <input id="tool-search" type="search" placeholder="Find a tool" autocomplete="off" enterkeyhint="search">
+        <kbd class="search-kbd" aria-hidden="true">/</kbd>
+      </div>
       <div id="tool-groups" style="display:grid;gap:16px"></div>
       <p class="bench-note" id="sync-note">Saved in this browser.</p>
     </aside>
@@ -205,21 +304,23 @@ h2{font-family:var(--display);font-weight:400;font-size:28px;line-height:1;lette
         <h2 id="proj-h">Projects</h2>
         <div class="filters">
           <div class="seg" role="group" aria-label="Show projects" id="status-seg"></div>
-          <label class="sr-only" for="f-craft">Craft</label>
-          <select id="f-craft"></select>
-          <label class="sr-only" for="f-level">Skill level</label>
-          <select id="f-level">
-            <option value="3">Any skill level</option>
-            <option value="1">Beginner only</option>
-            <option value="2">Up to intermediate</option>
-          </select>
-          <label class="sr-only" for="f-time">Time</label>
-          <select id="f-time">
-            <option value="99">Any length</option>
-            <option value="1">1 hour or less</option>
-            <option value="3">3 hours or less</option>
-            <option value="8">8 hours or less</option>
-          </select>
+          <div class="filter-selects">
+            <label class="sr-only" for="f-craft">Craft</label>
+            <select id="f-craft"></select>
+            <label class="sr-only" for="f-level">Skill level</label>
+            <select id="f-level">
+              <option value="3">Any skill level</option>
+              <option value="1">Beginner only</option>
+              <option value="2">Up to intermediate</option>
+            </select>
+            <label class="sr-only" for="f-time">Time</label>
+            <select id="f-time">
+              <option value="99">Any length</option>
+              <option value="1">1 hour or less</option>
+              <option value="3">3 hours or less</option>
+              <option value="8">8 hours or less</option>
+            </select>
+          </div>
         </div>
         <div class="cards" id="cards"></div>
       </section>
@@ -587,20 +688,22 @@ function renderMast(st){
   const tape = $("tape"); tape.textContent = "";
   PROJECTS.forEach((p, i) => {
     const n = i + 1;
-    const cell = h("i", {class:(i < st.ready ? "r" : i < st.ready + st.near ? "n" : "") + (n % 10 === 0 ? " ten" : n % 5 === 0 ? " five" : "")});
+    const cls = (i < st.ready ? "r" : i < st.ready + st.near ? "n" : "")
+      + (n % 10 === 0 ? " ten" + ((n / 10) % 2 === 1 ? " odd-ten" : "") : n % 5 === 0 ? " five" : "");
+    const cell = h("i", {class:cls.trim()});
     if (n % 10 === 0 && n < PROJECTS.length) cell.append(h("em", null, n));
     tape.append(cell);
   });
   tape.setAttribute("aria-label", st.ready + " of " + PROJECTS.length + " catalog projects ready, " + st.near + " one tool away");
   $("tape-note").textContent = "1 mark = 1 project, " + PROJECTS.length + " in the catalog";
-  $("sw-tools").textContent = "My tools · " + owned.size;
-  $("sw-projects").textContent = "Projects · " + st.ready + " ready";
+  $("sw-tools-meta").textContent = owned.size + " owned";
+  $("sw-projects-meta").textContent = st.ready + " ready";
 }
 
 /* ================= best next tool ================= */
-function renderNext(){
+let lastRanked = [];
+function renderNext(ranked){
   const list = $("next-list"); list.textContent = "";
-  const ranked = nextTools(owned);
   /* skip a tool whose projects are all covered by one already shown (band saw vs. jigsaw) */
   const winners = [];
   for (const r of ranked){
@@ -632,7 +735,7 @@ function renderNext(){
 
 /* ================= projects ================= */
 const STATUS = [["all","All"],["ready","Ready"],["near","One tool away"],["saved","Saved"]];
-function statusOf(p){ const m = p._miss.length; return m === 0 ? "ready" : m === 1 ? "near" : "far"; }
+function statusOf(p){ return p._status; }
 
 function renderFilters(st){
   const seg = $("status-seg"); seg.textContent = "";
@@ -674,7 +777,7 @@ function card(p){
     const nice = p.nice.map(r => r[0] === "@" ? GROUPS[r.slice(1)].label.toLowerCase() : TOOL[r].name.toLowerCase());
     dl.append(h("div", null, h("dt", null, "Nice to have"), h("dd", null, nice.join(", "))));
   }
-  const det = h("details", null, h("summary", null, "Materials and build plan"), h("div", {class:"more"}, dl, planBlock(p)));
+  const det = h("details", null, h("summary", null, sample ? "Materials and build plan" : "Materials & details"), h("div", {class:"more"}, dl, planBlock(p)));
   det.open = openCards.has(p.id);
   det.addEventListener("toggle", () => { if (det.open) openCards.add(p.id); else openCards.delete(p.id); });
 
@@ -685,20 +788,29 @@ function card(p){
     h("p", {class:"blurb"}, p.blurb),
     req, det);
 }
+function computeBoard(){
+  lastRanked = nextTools(owned);
+  const nearIds = new Set();
+  for (const r of lastRanked) for (const p of r.unlocked) nearIds.add(p.id);
+  for (const p of PROJECTS){
+    p._miss = missing(p, owned);
+    p._status = p._miss.length === 0 ? "ready" : nearIds.has(p.id) ? "near" : "far";
+  }
+}
 function renderResults(){
-  for (const p of PROJECTS) p._miss = missing(p, owned);
-  const st = {ready:PROJECTS.filter(p => p._miss.length === 0).length, near:PROJECTS.filter(p => p._miss.length === 1).length};
+  const st = {ready:PROJECTS.filter(p => p._status === "ready").length, near:PROJECTS.filter(p => p._status === "near").length};
   renderMast(st); renderFilters(st);
+  const rank = {ready:0, near:1, far:2};
   const list = PROJECTS.filter(p =>
     (filter.status === "all" || (filter.status === "saved" ? saved.has(p.id) : statusOf(p) === filter.status)) &&
     (filter.craft === "all" || p.craft === filter.craft) && p.level <= filter.level && p.hours <= filter.time)
-    .sort((a,b) => a._miss.length - b._miss.length || a.level - b.level || a.hours - b.hours);
+    .sort((a,b) => rank[a._status] - rank[b._status] || a._miss.length - b._miss.length || a.level - b.level || a.hours - b.hours);
   const root = $("cards"); root.textContent = "";
   if (!list.length){
     root.append(h("p", {class:"empty"}, filter.status === "saved" ? "Nothing saved yet. Use Save on any project to keep it here." : "No projects match these filters. Try All, or a longer time limit."));
   } else for (const p of list) root.append(card(p));
 }
-function renderAll(){ paintBench(); renderNext(); renderResults(); }
+function renderAll(){ computeBoard(); paintBench(); renderNext(lastRanked); renderResults(); }
 
 /* ================= Claude ================= */
 function sayError(e){
@@ -774,6 +886,65 @@ $("ideas-btn").addEventListener("click", askIdeas);
 
 /* ================= boot ================= */
 (function boot(){
+  /* ---- theme toggle (Auto / Light / Dark) + dynamic status-bar color ---- */
+  const THEME_KEY = "makeable.theme";
+  const THEMES = ["auto", "light", "dark"];
+  const mqlDark = window.matchMedia("(prefers-color-scheme: dark)");
+  let theme = "auto";
+  try {
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    if (THEMES.includes(savedTheme)) theme = savedTheme;
+  } catch (e) {}
+
+  function applyTheme(t){
+    theme = t;
+    if (t === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t);
+    try {
+      if (t === "auto") localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, t);
+    } catch (e) {}
+    const dark = t === "dark" || (t === "auto" && mqlDark.matches);
+    const label = t === "auto" ? "Auto" : t === "light" ? "Light" : "Dark";
+    $("theme-label").textContent = label;
+    $("theme-btn").setAttribute("aria-label", "Theme: " + label + ". Activate to switch.");
+    $("theme-ico").innerHTML = t === "dark"
+      ? '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'
+      : t === "light"
+      ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>'
+      : '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor"/>';
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", dark ? "#0f141a" : "#e7ebee"));
+  }
+  applyTheme(theme);
+  $("theme-btn").addEventListener("click", () => applyTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]));
+  mqlDark.addEventListener("change", () => { if (theme === "auto") applyTheme("auto"); });
+
+  /* ---- native PWA install prompt (desktop & Android) ---- */
+  let installPrompt = null;
+  const installBtn = $("install-btn");
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    installPrompt = e;
+    installBtn.hidden = false;
+  });
+  installBtn.addEventListener("click", async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    try { await installPrompt.userChoice; } catch (e) {}
+    installPrompt = null;
+    installBtn.hidden = true;
+  });
+  window.addEventListener("appinstalled", () => {
+    installPrompt = null;
+    installBtn.hidden = true;
+  });
+
+  /* ---- offline service worker ---- */
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  }
+
+  /* ---- filters ---- */
   const craftSel = $("f-craft");
   craftSel.append(h("option", {value:"all"}, "All crafts"));
   for (const k in CRAFTS) craftSel.append(h("option", {value:k}, CRAFTS[k]));
@@ -782,14 +953,39 @@ $("ideas-btn").addEventListener("click", askIdeas);
   $("f-time").addEventListener("change", e => { filter.time = Number(e.target.value); renderResults(); });
   filter.craft = craftSel.value; filter.level = Number($("f-level").value); filter.time = Number($("f-time").value);
 
-  const setView = v => {
+  /* ---- mobile tab bar with per-tab scroll memory ---- */
+  const tabScroll = {tools:0, projects:0};
+  let activeView = "projects";
+  const setView = (v, restore) => {
+    if (restore && v !== activeView) tabScroll[activeView] = window.scrollY;
+    activeView = v;
     document.body.dataset.view = v;
-    $("sw-tools").setAttribute("aria-pressed", String(v === "tools"));
-    $("sw-projects").setAttribute("aria-pressed", String(v === "projects"));
+    const isTools = v === "tools";
+    $("sw-tools").setAttribute("aria-pressed", String(isTools));
+    $("sw-tools").setAttribute("aria-selected", String(isTools));
+    $("sw-projects").setAttribute("aria-pressed", String(!isTools));
+    $("sw-projects").setAttribute("aria-selected", String(!isTools));
+    if (restore) window.scrollTo(0, tabScroll[v] || 0);
   };
-  $("sw-tools").addEventListener("click", () => setView("tools"));
-  $("sw-projects").addEventListener("click", () => setView("projects"));
-  setView("projects");
+  $("sw-tools").addEventListener("click", () => setView("tools", true));
+  $("sw-projects").addEventListener("click", () => setView("projects", true));
+  setView("projects", false);
+
+  /* ---- desktop keyboard shortcuts (/ or Cmd/Ctrl+K to search tools, Esc to clear) ---- */
+  const searchInput = $("tool-search");
+  document.addEventListener("keydown", e => {
+    const tag = document.activeElement && document.activeElement.tagName;
+    const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    if (((e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))) {
+      e.preventDefault();
+      if (window.matchMedia("(max-width:859px)").matches) setView("tools", true);
+      searchInput.focus();
+      searchInput.select();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+      if (searchInput.value) { searchInput.value = ""; searchInput.dispatchEvent(new Event("input")); }
+      searchInput.blur();
+    }
+  });
 
   const local = readLocal();
   if (local) adopt(local); else { owned = new Set(STARTER); example = true; }
@@ -799,3 +995,5 @@ $("ideas-btn").addEventListener("click", askIdeas);
   use("sample").then(s => { if (!s) return; sample = s; $("ideas").hidden = false; renderResults(); });
 })();
 </script>
+</body>
+</html>

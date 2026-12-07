@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="tile">
+      <rect width="512" height="512" rx="112"/>
+    </clipPath>
+    <pattern id="pegs" width="48" height="48" patternUnits="userSpaceOnUse">
+      <circle cx="24" cy="24" r="5" fill="#2c3946"/>
+    </pattern>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="#15202b"/>
+    <rect width="512" height="512" fill="url(#pegs)" opacity="0.7"/>
+    <!-- Bold industrial M -->
+    <path d="M112 316V116h64l80 112 80-112h64v200h-58V204l-86 112-86-112v112z" fill="#f7f9fa"/>
+    <!-- Signature tape measure bar -->
+    <rect x="72" y="352" width="368" height="76" rx="12" fill="#f2c00f"/>
+    <rect x="72" y="352" width="22" height="76" rx="6" fill="#1b4db1"/>
+    <g fill="#221c00">
+      <rect x="122" y="352" width="8" height="26"/>
+      <rect x="158" y="352" width="8" height="42"/>
+      <rect x="194" y="352" width="8" height="26"/>
+      <rect x="230" y="352" width="8" height="54"/>
+      <rect x="266" y="352" width="8" height="26"/>
+      <rect x="302" y="352" width="8" height="42"/>
+      <rect x="338" y="352" width="8" height="26"/>
+      <rect x="374" y="352" width="8" height="54"/>
+      <rect x="410" y="352" width="8" height="26"/>
+    </g>
+  </g>
+</svg>
