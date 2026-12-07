@@ -548,11 +548,39 @@ const RAW = [
 ];
 
 const TOOL = {};
-TOOLS.forEach(t => { TOOL[t[0]] = {id:t[0], name:t[1], cat:t[2]}; });
+const TOOL_BIT = {};
+TOOLS.forEach((t, i) => {
+  const bit = 1n << BigInt(i);
+  TOOL[t[0]] = {id:t[0], name:t[1], cat:t[2], bit, idx:i};
+  TOOL_BIT[t[0]] = bit;
+});
 const words = s => s ? s.split(" ") : [];
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-const PROJECTS = RAW.map(r => ({id:slug(r[0]), name:r[0], craft:r[1], level:r[2], hours:r[3], need:words(r[4]), nice:words(r[5]), mat:r[6], blurb:r[7]}));
+const PROJECTS = RAW.map(r => {
+  const need = words(r[4]);
+  const reqMasks = need.map(tok => {
+    let m = 0n;
+    const opts = tok[0] === "@" ? GROUPS[tok.slice(1)].any : [tok];
+    for (const id of opts) m |= TOOL_BIT[id] || 0n;
+    return m;
+  });
+  let allTools = 0n;
+  for (const m of reqMasks) allTools |= m;
+  return {id:slug(r[0]), name:r[0], craft:r[1], level:r[2], hours:r[3], need, nice:words(r[5]), mat:r[6], blurb:r[7], _reqMasks:reqMasks, _allTools:allTools, _miss:[], _status:"far"};
+});
+const USES = {};
+for (const t of TOOLS) {
+  const bit = TOOL_BIT[t[0]];
+  let u = 0;
+  for (const p of PROJECTS) if (p._allTools & bit) u++;
+  USES[t[0]] = u;
+}
 
+function ownedMask(owned){
+  let m = 0n;
+  for (const id of owned) m |= TOOL_BIT[id] || 0n;
+  return m;
+}
 function reqOptions(r){ return r[0] === "@" ? GROUPS[r.slice(1)].any : [r]; }
 function reqMet(r, owned){ return reqOptions(r).some(t => owned.has(t)); }
 function reqLabel(r, owned){
@@ -563,21 +591,52 @@ function reqLabel(r, owned){
 }
 function missing(p, owned){ return p.need.filter(r => !reqMet(r, owned)); }
 function orList(a){ return a.length < 2 ? a.join("") : a.slice(0,-1).join(", ") + " or " + a[a.length-1]; }
-/* Which single tool not yet owned finishes the most projects? */
-function nextTools(owned){
-  const open = PROJECTS.filter(p => missing(p, owned).length > 0);
-  const out = [];
-  for (const t of TOOLS){
-    const id = t[0];
-    if (owned.has(id)) continue;
-    const plus = new Set(owned); plus.add(id);
-    const unlocked = open.filter(p => missing(p, plus).length === 0);
-    const uses = PROJECTS.filter(p => p.need.some(r => reqOptions(r).includes(id))).length;
-    out.push({id, unlocked, uses});
+function statusOf(p){ return p._status; }
+/* Single-pass BigInt bitmask evaluation: exact status for every project and ranked nextTools. */
+function analyze(owned){
+  const mask = ownedMask(owned);
+  const unlocksByIdx = Array.from({length: TOOLS.length}, () => []);
+  let ready = 0, near = 0;
+  for (let pi = 0; pi < PROJECTS.length; pi++){
+    const p = PROJECTS[pi];
+    const reqs = p._reqMasks;
+    let missCount = 0;
+    let inter = ~0n;
+    const missList = [];
+    for (let ri = 0; ri < reqs.length; ri++){
+      if ((mask & reqs[ri]) === 0n){
+        missCount++;
+        inter &= reqs[ri];
+        missList.push(p.need[ri]);
+      }
+    }
+    p._miss = missList;
+    if (missCount === 0){
+      p._status = "ready";
+      ready++;
+    } else {
+      const cand = inter & ~mask;
+      if (cand !== 0n){
+        p._status = "near";
+        near++;
+        for (let ti = 0; ti < TOOLS.length; ti++){
+          if (cand & (1n << BigInt(ti))) unlocksByIdx[ti].push(p);
+        }
+      } else {
+        p._status = "far";
+      }
+    }
   }
-  out.sort((a,b) => b.unlocked.length - a.unlocked.length || b.uses - a.uses);
-  return out;
+  const ranked = [];
+  for (let ti = 0; ti < TOOLS.length; ti++){
+    const id = TOOLS[ti][0];
+    if (mask & (1n << BigInt(ti))) continue;
+    ranked.push({id, unlocked: unlocksByIdx[ti], uses: USES[id]});
+  }
+  ranked.sort((a,b) => b.unlocked.length - a.unlocked.length || b.uses - a.uses);
+  return {ready, near, ranked};
 }
+function nextTools(owned){ return analyze(owned).ranked; }
 /*__UI__*/
 
 /* ================= state ================= */
@@ -760,7 +819,6 @@ function renderNext(ranked){
 
 /* ================= projects ================= */
 const STATUS = [["all","All"],["ready","Ready"],["near","One tool away"],["saved","Saved"]];
-function statusOf(p){ return p._status; }
 
 function renderFilters(st){
   const seg = $("status-seg"); seg.textContent = "";
@@ -814,13 +872,7 @@ function card(p){
     req, det);
 }
 function computeBoard(){
-  lastRanked = nextTools(owned);
-  const nearIds = new Set();
-  for (const r of lastRanked) for (const p of r.unlocked) nearIds.add(p.id);
-  for (const p of PROJECTS){
-    p._miss = missing(p, owned);
-    p._status = p._miss.length === 0 ? "ready" : nearIds.has(p.id) ? "near" : "far";
-  }
+  lastRanked = analyze(owned).ranked;
 }
 function renderResults(){
   const st = {ready:PROJECTS.filter(p => p._status === "ready").length, near:PROJECTS.filter(p => p._status === "near").length};
