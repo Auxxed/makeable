@@ -12,7 +12,7 @@ The screenshots below are the example starter kit the app loads the first time y
 
 ## Picking your tools
 
-![My tools, with the example starter kit checked off](docs/picking-tools.png)
+![My tools, with the example starter kit checked off](docs/screenshots/picking-tools.png)
 
 Tools are grouped by craft. Tap one and it turns solid blue. The tape under the title fills in as more of the catalog becomes buildable. That note at the top of the board is the example kit. Clear it, or tap tools until the list matches what you own.
 
@@ -20,13 +20,13 @@ On a phone, My tools and Projects are separate tabs along the bottom.
 
 ## One tool away
 
-![Projects filtered to One tool away, with the missing tool drawn as a dashed chip](docs/one-tool-away.png)
+![Projects filtered to One tool away, with the missing tool drawn as a dashed chip](docs/screenshots/one-tool-away.png)
 
 The Projects list can show everything, only what is ready, only what is one tool away, or just the ones you saved. A solid chip is a tool you already marked. A dashed chip is the one you still need. You can also filter by craft, skill level, and how long the project takes.
 
 ## The best next tool to buy
 
-![Best next tool, with three tools ranked by how many projects each one finishes](docs/best-next-tool.png)
+![Best next tool, with three tools ranked by how many projects each one finishes](docs/screenshots/best-next-tool.png)
 
 The section is called Best next tool. It ranks things you do not own by how many projects each one would finish. Those are projects you are one tool short of, so this is the view to use when you are deciding what to buy next. "I have one" adds that tool to the board and the list updates.
 

@@ -1,0 +1,13 @@
+name: Check screenshots
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check-screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check markdown screenshot paths
+        run: sh scripts/check-screenshots.sh
