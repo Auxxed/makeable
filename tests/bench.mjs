@@ -14,7 +14,7 @@ function loadEngine(html, isNew) {
   return new Function(code + "\n" + exports)();
 }
 
-const oldHtml = execFileSync("git", ["show", "main:index.html"], { cwd: ROOT, encoding: "utf8" });
+const oldHtml = execFileSync("git", ["show", "dbf6bbf3cca5:index.html"], { cwd: ROOT, encoding: "utf8" });
 const newHtml = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 const oldM = loadEngine(oldHtml, false);
 const newM = loadEngine(newHtml, true);
@@ -54,14 +54,14 @@ for (let i = 0; i < ITERS; i++) {
   for (const b of boards) {
     const res = newM.analyze(b);
     sinkNew += res.ranked.length ? res.ranked[0].unlocked.length : 0;
-    for (const p of newM.PROJECTS) sinkNew += p._miss;
+    for (const p of newM.PROJECTS) sinkNew += p._miss.length;
   }
 }
 const dtNew = performance.now() - t1;
 
 const evals = ITERS * boards.length;
 console.log(`Workload: ${evals} full board evaluations (nextTools + per-project missing counts)`);
-console.log(`Baseline (main): ${(dtOld).toFixed(2)} ms (${(dtOld / evals * 1000).toFixed(2)} us/eval), sink=${sinkOld}`);
+console.log(`Baseline (pre-overhaul): ${(dtOld).toFixed(2)} ms (${(dtOld / evals * 1000).toFixed(2)} us/eval), sink=${sinkOld}`);
 console.log(`Optimized:       ${(dtNew).toFixed(2)} ms (${(dtNew / evals * 1000).toFixed(2)} us/eval), sink=${sinkNew}`);
 console.log(`Speedup:         ${(dtOld / dtNew).toFixed(1)}x`);
 if (sinkOld !== sinkNew) throw new Error(`Sink mismatch: ${sinkOld} vs ${sinkNew}`);
